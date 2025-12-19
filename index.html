@@ -1,0 +1,824 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stalcraft Crafting Chain Analyzer</title>
+    <style>
+        /* БАЗОВЫЕ СТИЛИ для работы без main.css */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-tertiary: #0f3460;
+            --text-primary: #ffffff;
+            --text-secondary: #bdc3c7;
+            --text-muted: #7f8c8d;
+            --border-color: #34495e;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--bg-tertiary));
+            padding: 1rem 2rem;
+            border-bottom: 2px solid var(--secondary-color);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .status-loading, .status-loaded, .status-error {
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            font-size: 0.9rem;
+        }
+
+        .status-loading {
+            background-color: var(--warning-color);
+        }
+
+        .status-loaded {
+            background-color: var(--success-color);
+        }
+
+        .status-error {
+            background-color: var(--danger-color);
+        }
+
+        .item-count, .recipe-count {
+            background-color: var(--bg-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+        }
+
+        .control-panel {
+            width: 320px;
+            background-color: var(--bg-secondary);
+            padding: 1.5rem;
+            border-right: 2px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .panel-section {
+            background-color: var(--bg-tertiary);
+            padding: 1.2rem;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+        }
+
+            .panel-section h3 {
+                color: var(--secondary-color);
+                margin-bottom: 1rem;
+                padding-bottom: 0.5rem;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        #itemSearch {
+            width: 100%;
+            padding: 0.8rem;
+            background-color: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 0.8rem;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+            .search-result-item:hover {
+                background-color: var(--bg-tertiary);
+            }
+
+        .btn-primary, .btn-secondary {
+            width: 100%;
+            padding: 0.8rem;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .visualization-area {
+            flex: 1;
+            padding: 1.5rem;
+            background-color: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .graph-container {
+            flex: 1;
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .graph-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .overlay-content {
+            text-align: center;
+            max-width: 500px;
+            padding: 2rem;
+            background-color: var(--bg-tertiary);
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .popular-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .popular-item {
+            padding: 0.5rem 1rem;
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+            .popular-item:hover {
+                border-color: var(--secondary-color);
+            }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 0.6rem;
+            background-color: var(--bg-primary);
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            .history-item:hover {
+                background-color: var(--bg-tertiary);
+            }
+
+        .app-footer {
+            background-color: var(--bg-tertiary);
+            padding: 1.5rem;
+            border-top: 2px solid var(--border-color);
+            margin-top: auto;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-section {
+            flex: 1;
+            padding: 0 1rem;
+        }
+
+        .error-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--danger-color);
+            color: white;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            z-index: 10001;
+            max-width: 400px;
+        }
+
+        .loading-indicator {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border-color);
+            border-top-color: var(--secondary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <h1>Stalcraft Crafting Chain Analyzer</h1>
+                <div class="header-info">
+                    <span id="data-status" class="status-loading">
+                        Загрузка данных...
+                    </span>
+                    <span class="item-count" id="total-items">0 предметов</span>
+                    <span class="recipe-count" id="total-recipes">0 рецептов</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <aside class="control-panel">
+                <div class="panel-section">
+                    <h3>Поиск предмета</h3>
+                    <div class="search-container">
+                        <input type="text" id="itemSearch" placeholder="Введите название или ID..." autocomplete="off">
+                        <div class="search-results" id="searchResults"></div>
+                    </div>
+                    <div id="selectedItemInfo" style="margin-top: 15px;">
+                        <p>Выберите предмет для анализа</p>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Управление</h3>
+                    <button id="analyzeBtn" class="btn-primary" disabled>
+                        Анализировать цепочку
+                    </button>
+                    <button id="clearBtn" class="btn-secondary">
+                        Очистить
+                    </button>
+                </div>
+
+                <div class="panel-section">
+                    <h3>История поиска</h3>
+                    <div class="history-list" id="searchHistory"></div>
+                </div>
+            </aside>
+
+            <main class="visualization-area">
+                <h2 id="graphTitle">Анализ цепочки крафта</h2>
+                <div class="graph-container">
+                    <div class="graph-overlay" id="graphOverlay">
+                        <div class="overlay-content">
+                            <h3>Выберите предмет для анализа</h3>
+                            <p>Введите название в поле поиска слева</p>
+                            <div class="popular-items">
+                                <h4>Тестовые предметы:</h4>
+                                <div class="popular-list" id="popularItems">
+                                    <!-- Заполнится скриптом -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer class="app-footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>Stalcraft Crafting Chain Analyzer</h4>
+                    <p>Версия 1.0.0</p>
+                </div>
+                <div class="footer-section">
+                    <p>Загружено: <span id="loadedItems">0</span> предметов</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        console.log('=== Stalcraft Analyzer ===');
+
+        class StalcraftAnalyzer {
+        constructor() {
+        this.listing = [];
+        this.itemsCache = new Map();
+        this.currentItem = null;
+
+        // Запускаем после небольшой задержки
+        setTimeout(() => this.init(), 100);
+        }
+
+        async init() {
+        console.log('Инициализация...');
+
+        try {
+        this.showLoading(true, 'Загрузка данных с GitHub...');
+        this.updateStatus('status-loading', 'Загрузка данных...');
+
+        // 1. Загружаем listing.json
+        const listingUrl = 'https://raw.githubusercontent.com/EXBO-Studio/stalcraft-database/main/ru/listing.json';
+        console.log('Загружаем:', listingUrl);
+
+        const response = await fetch(listingUrl);
+
+        if (!response.ok) {
+        throw new Error(`Ошибка HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        this.listing = await response.json();
+        console.log('✅ Загружено предметов:', this.listing.length);
+
+        // 2. Добавляем ID к каждому предмету
+        this.listing.forEach(item => {
+        const match = item.data?.match(/\/([^\/]+)\.json$/);
+        item.id = match ? match[1] : 'unknown';
+        });
+
+        // 3. Ограничиваем для теста
+        this.listing = this.listing.slice(0, 50);
+
+        // 4. Инициализируем UI
+        this.initUI();
+
+        // 5. Обновляем статус
+        this.updateStatus('status-loaded', `Загружено: ${this.listing.length} предметов`);
+        this.updateCounters();
+
+        console.log('✅ Приложение готово!');
+
+        } catch (error) {
+        console.error('❌ Ошибка инициализации:', error);
+        this.updateStatus('status-error', `Ошибка: ${error.message}`);
+        this.showError(`Не удалось загрузить данные: ${error.message}`);
+        } finally {
+        this.showLoading(false);
+        }
+        }
+
+        initUI() {
+        console.log('Инициализация UI...');
+
+        // 1. Поиск
+        const searchInput = document.getElementById('itemSearch');
+        if (searchInput) {
+        searchInput.addEventListener('input', (e) => this.handleSearch(e.target.value));
+
+        // Скрываем результаты при клике вне
+        document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-container')) {
+        this.hideSearchResults();
+        }
+        });
+        }
+
+        // 2. Кнопки управления
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        if (analyzeBtn) {
+        analyzeBtn.addEventListener('click', () => {
+        if (this.currentItem) {
+        this.analyzeItem(this.currentItem);
+        }
+        });
+        }
+
+        const clearBtn = document.getElementById('clearBtn');
+        if (clearBtn) {
+        clearBtn.addEventListener('click', () => this.clearSelection());
+        }
+
+        // 3. Показываем популярные предметы
+        this.showPopularItems();
+
+        // 4. Скрываем заставку
+        setTimeout(() => {
+        document.getElementById('graphOverlay').style.display = 'none';
+        }, 1000);
+        }
+
+        updateStatus(className, text) {
+        const statusEl = document.getElementById('data-status');
+        if (statusEl) {
+        statusEl.className = className;
+        statusEl.textContent = text;
+        }
+        }
+
+        updateCounters() {
+        const totalItems = document.getElementById('total-items');
+        const loadedItems = document.getElementById('loadedItems');
+
+        if (totalItems) totalItems.textContent = `${this.listing.length} предметов`;
+        if (loadedItems) loadedItems.textContent = this.listing.length;
+        }
+
+        handleSearch(query) {
+        if (!query || query.trim().length < 2) {
+        this.hideSearchResults();
+        return;
+        }
+
+        const results = this.searchItems(query.trim());
+        this.showSearchResults(results);
+        }
+
+        searchItems(query) {
+        const lowerQuery = query.toLowerCase();
+
+        return this.listing.filter(item => {
+        const ruName = item.name?.lines?.ru || '';
+        const id = item.id || '';
+
+        return ruName.toLowerCase().includes(lowerQuery) ||
+        id.toLowerCase().includes(lowerQuery);
+        }).slice(0, 10);
+        }
+
+        showSearchResults(results) {
+        const container = document.getElementById('searchResults');
+        if (!container) return;
+
+        if (results.length === 0) {
+        container.innerHTML = '<div style="padding: 10px; color: #7f8c8d;">Ничего не найдено</div>';
+        container.style.display = 'block';
+        return;
+        }
+
+        container.innerHTML = results.map(item => {
+        const ruName = item.name?.lines?.ru || 'Без названия';
+        const itemId = item.id || '???';
+
+        return `
+        <div class="search-result-item" data-id="${itemId}">
+        <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="width: 16px; height: 16px; border-radius: 4px; background-color: ${this.getColorForRank(item.color)}"></div>
+        <div>
+        <div style="font-weight: 500;">${this.escapeHtml(ruName)}</div>
+        <div style="font-size: 0.8em; color: #7f8c8d;">ID: ${itemId}</div>
+        </div>
+        </div>
+        </div>
+        `;
+        }).join('');
+
+        container.style.display = 'block';
+
+        // Добавляем обработчики кликов
+        container.querySelectorAll('.search-result-item').forEach(el => {
+        el.addEventListener('click', (e) => {
+        const itemId = e.currentTarget.dataset.id;
+        const item = results.find(r => r.id === itemId);
+        if (item) {
+        this.selectItem(item);
+        }
+        container.style.display = 'none';
+        document.getElementById('itemSearch').value = '';
+        });
+        });
+        }
+
+        hideSearchResults() {
+        const container = document.getElementById('searchResults');
+        if (container) {
+        container.style.display = 'none';
+        }
+        }
+
+        async selectItem(item) {
+        console.log('Выбран предмет:', item.id);
+
+        try {
+        this.showLoading(true, `Загрузка "${item.name?.lines?.ru || item.id}"...`);
+
+        // Проверяем кэш
+        if (this.itemsCache.has(item.id)) {
+        console.log('Загружаем из кэша:', item.id);
+        this.currentItem = this.itemsCache.get(item.id);
+        } else {
+        // Загружаем с сервера
+        const itemUrl = `https://raw.githubusercontent.com/EXBO-Studio/stalcraft-database/main${item.data}`;
+        console.log('Загружаем предмет:', itemUrl);
+
+        const response = await fetch(itemUrl);
+        if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const itemData = await response.json();
+        itemData.id = item.id;
+        itemData.icon = item.icon;
+        itemData.color = item.color;
+
+        // Сохраняем в кэш
+        this.itemsCache.set(item.id, itemData);
+        this.currentItem = itemData;
+        }
+
+        // Показываем информацию
+        this.showItemInfo(this.currentItem);
+
+        // Активируем кнопку анализа
+        document.getElementById('analyzeBtn').disabled = false;
+
+        // Добавляем в историю
+        this.addToHistory(item);
+
+        console.log('✅ Предмет загружен:', this.currentItem.name?.lines?.ru);
+
+        } catch (error) {
+        console.error('❌ Ошибка загрузки предмета:', error);
+        this.showError(`Не удалось загрузить предмет: ${error.message}`);
+        } finally {
+        this.showLoading(false);
+        }
+        }
+
+        showItemInfo(item) {
+        const container = document.getElementById('selectedItemInfo');
+        if (!container) return;
+
+        const ruName = item.name?.lines?.ru || 'Без названия';
+
+        // Извлекаем информацию
+        let weight = 'Не указан';
+        let price = 'Не указана';
+
+        if (item.infoBlocks) {
+        // Вес
+        const weightElement = item.infoBlocks.find(block =>
+        block.elements?.some(e => e.key?.key === 'core.tooltip.info.weight')
+        )?.elements?.find(e => e.key?.key === 'core.tooltip.info.weight');
+
+        if (weightElement) {
+        weight = weightElement.formatted?.value?.ru || weightElement.value || '?';
+        }
+
+        // Цена
+        const priceElement = item.infoBlocks.find(block =>
+        block.elements?.some(e => e.key?.key === 'core.tooltip.info.base_price')
+        )?.elements?.find(e => e.key?.key === 'core.tooltip.info.base_price');
+
+        if (priceElement) {
+        price = priceElement.value?.lines?.ru || '?';
+        }
+        }
+
+        container.innerHTML = `
+        <div style="margin-bottom: 10px;">
+        <h4 style="color: ${this.getColorForRank(item.color)}; margin-bottom: 5px;">
+        ${this.escapeHtml(ruName)}
+        </h4>
+        <div style="font-size: 0.9em; color: #bdc3c7;">
+        <p><strong>ID:</strong> ${item.id}</p>
+        <p><strong>Ранг:</strong> ${this.getRankName(item.color)}</p>
+        <p><strong>Вес:</strong> ${weight}</p>
+        <p><strong>Цена:</strong> ${price}</p>
+        </div>
+        </div>
+        `;
+        }
+
+        analyzeItem(item) {
+        const ruName = item.name?.lines?.ru || item.id;
+        alert(`Анализ предмета: ${ruName}\n\nФункция анализа цепочек будет реализована в следующем обновлении.\n\nДля теста можно посмотреть рецепты в файлах:\n• hideout_recipes.json\n• barter_recipes.json`);
+        }
+
+        clearSelection() {
+        this.currentItem = null;
+        document.getElementById('selectedItemInfo').innerHTML = '<p>Выберите предмет для анализа</p>';
+        document.getElementById('analyzeBtn').disabled = true;
+        document.getElementById('itemSearch').value = '';
+        this.hideSearchResults();
+        }
+
+        showPopularItems() {
+        const container = document.getElementById('popularItems');
+        if (!container || this.listing.length === 0) return;
+
+        // Выбираем 6 случайных предметов
+        const popular = [...this.listing]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 6);
+
+        container.innerHTML = popular.map(item => {
+        const name = item.name?.lines?.ru || item.id;
+        const shortName = name.length > 15 ? name.substring(0, 15) + '...' : name;
+
+        return `<button class="popular-item" data-id="${item.id}">${this.escapeHtml(shortName)}</button>`;
+        }).join('');
+
+        // Добавляем обработчики
+        container.querySelectorAll('.popular-item').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+        const itemId = e.target.dataset.id;
+        const item = this.listing.find(i => i.id === itemId);
+        if (item) {
+        this.selectItem(item);
+        }
+        });
+        });
+        }
+
+        addToHistory(item) {
+        const container = document.getElementById('searchHistory');
+        if (!container) return;
+
+        const historyItem = document.createElement('div');
+        historyItem.className = 'history-item';
+        historyItem.innerHTML = `
+        <div>
+        <strong>${this.escapeHtml(item.name?.lines?.ru || item.id)}</strong><br>
+        <small>${item.id} • ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</small>
+        </div>
+        `;
+
+        historyItem.addEventListener('click', () => {
+        this.selectItem(item);
+        });
+
+        // Добавляем в начало
+        container.insertBefore(historyItem, container.firstChild);
+
+        // Ограничиваем 5 элементами
+        while (container.children.length > 5) {
+        container.removeChild(container.lastChild);
+        }
+        }
+
+        // Вспомогательные методы
+        getColorForRank(rankColor) {
+        const colors = {
+        'DEFAULT': '#95a5a6',
+        'RANK_NEWBIE': '#2ecc71',
+        'RANK_STALKER': '#3498db',
+        'RANK_VETERAN': '#9b59b6',
+        'RANK_MASTER': '#e74c3c',
+        'RANK_LEGEND': '#f39c12'
+        };
+        return colors[rankColor] || '#95a5a6';
+        }
+
+        getRankName(rankColor) {
+        const names = {
+        'DEFAULT': 'Обычный',
+        'RANK_NEWBIE': 'Новичок',
+        'RANK_STALKER': 'Сталкер',
+        'RANK_VETERAN': 'Ветеран',
+        'RANK_MASTER': 'Мастер',
+        'RANK_LEGEND': 'Легенда'
+        };
+        return names[rankColor] || 'Неизвестно';
+        }
+
+        escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+        }
+
+        showLoading(show, message = 'Загрузка...') {
+        let loader = document.getElementById('globalLoader');
+
+        if (!loader && show) {
+        loader = document.createElement('div');
+        loader.id = 'globalLoader';
+        loader.className = 'loading-indicator';
+        loader.innerHTML = `
+        <div class="loading-spinner"></div>
+        <div class="loading-text">${message}</div>
+        `;
+        document.body.appendChild(loader);
+        } else if (loader) {
+        loader.style.display = show ? 'flex' : 'none';
+        if (show && message) {
+        const textEl = loader.querySelector('.loading-text');
+        if (textEl) textEl.textContent = message;
+        }
+        }
+        }
+
+        showError(message) {
+        // Удаляем старые ошибки
+        document.querySelectorAll('.temp-error').forEach(el => el.remove());
+
+        const errorEl = document.createElement('div');
+        errorEl.className = 'error-message temp-error';
+        errorEl.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 10px;">
+        <span>⚠️</span>
+        <span>${this.escapeHtml(message)}</span>
+        <button onclick="this.parentElement.parentElement.remove()" style="margin-left: auto; background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;">×</button>
+        </div>
+        `;
+
+        document.body.appendChild(errorEl);
+
+        // Автоудаление через 5 секунд
+        setTimeout(() => {
+        if (errorEl.parentNode) {
+        errorEl.remove();
+        }
+        }, 5000);
+        }
+        }
+
+        // Запускаем при загрузке
+        document.addEventListener('DOMContentLoaded', () => {
+        console.log('DOM готов, запускаем Stalcraft Analyzer...');
+        window.stalcraftApp = new StalcraftAnalyzer();
+        });
+    </script>
+</body>
+</html>
